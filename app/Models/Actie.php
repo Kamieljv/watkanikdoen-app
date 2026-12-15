@@ -2,9 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasRecurrence;
+use App\Services\ActieOccurrenceSync;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Support\Facades\DB;
 use MatanYadaev\EloquentSpatial\Traits\HasSpatial;
@@ -15,6 +20,7 @@ class Actie extends Model
 {
     use HasSpatial;
     use HasFactory;
+    use HasRecurrence;
 
     /**
      * The attributes that are mass assignable.
@@ -50,6 +56,8 @@ class Actie extends Model
         'start_end',
         'start_unix',
         'image_url',
+        'is_recurring',
+        'recurrence_text',
     ];
 
     protected $hidden = [
@@ -69,14 +77,80 @@ class Actie extends Model
         'organizers:id,name,logo,slug',
         'categories:id,name',
         'themes:id,name,color',
+        // The date shown for recurring acties
+        'nextOccurrence',
     ];
 
-    public static function boot() {
+    /**
+     * Changes to these regenerate the occurrences.
+     */
+    private const OCCURRENCE_FIELDS = ['start_date', 'start_time', 'end_date', 'end_time', ...self::RECURRENCE_FIELDS];
+
+    public static function boot()
+    {
         parent::boot();
-        static::creating(function($model) {
+        static::creating(function ($model) {
             // remove 'header' tags and content from body
             $model->body = preg_replace('~<header(.*?)</header>~Usi', "", $model->body);
         });
+        // (Not one `saved` hook with wasRecentlyCreated: that stays true for later saves of the same instance)
+        static::created(fn(Actie $actie) => $actie->syncOccurrences());
+        static::updated(function (Actie $actie) {
+            if ($actie->wasChanged(self::OCCURRENCE_FIELDS)) {
+                $actie->syncOccurrences();
+            }
+        });
+    }
+
+    /**
+     * Regenerate the dates (see App\Services\ActieOccurrenceSync).
+     */
+    public function syncOccurrences(): void
+    {
+        ActieOccurrenceSync::sync($this);
+        $this->unsetRelation('nextOccurrence');
+    }
+
+    public function occurrences(): HasMany
+    {
+        return $this->hasMany(ActieOccurrence::class)->orderBy('starts_at');
+    }
+
+    /**
+     * The first date that is not over and not cancelled.
+     */
+    public function nextOccurrence(): HasOne
+    {
+        return $this->hasOne(ActieOccurrence::class)->ofMany(
+            ['starts_at' => 'min'],
+            fn($query) => $query->where('cancelled', false)->where('ends_at', '>', now()),
+        );
+    }
+
+    /**
+     * The next dates, e.g. for the detail page.
+     */
+    public function upcomingOccurrences(int $limit = 5)
+    {
+        return $this->occurrences()->upcoming()->limit($limit)->get();
+    }
+
+    /**
+     * The dates to show: for a recurring actie its next date (or, when there is none, its first),
+     * for a one-off actie its own dates.
+     *
+     * @return array{start_date: ?string, start_time: ?string, end_date: ?string, end_time: ?string}
+     */
+    public function displayDates(): array
+    {
+        $source = $this->isRecurring() && $this->nextOccurrence ? $this->nextOccurrence : $this;
+
+        return [
+            'start_date' => $source->start_date,
+            'start_time' => $source->start_time,
+            'end_date' => $source->end_date,
+            'end_time' => $source->end_time,
+        ];
     }
 
     public function getLinkAttribute()
@@ -86,34 +160,38 @@ class Actie extends Model
 
     public function getStartAttribute()
     {
-        return Carbon::parse($this->start_date . " " . $this->start_time);
+        ['start_date' => $startDate, 'start_time' => $startTime] = $this->displayDates();
+        return Carbon::parse($startDate . " " . $startTime);
     }
 
     public function getEndAttribute()
     {
-        return Carbon::parse($this->end_date . " " . $this->end_time);
+        ['end_date' => $endDate, 'end_time' => $endTime] = $this->displayDates();
+        return Carbon::parse($endDate . " " . $endTime);
     }
 
     public function getStartEndAttribute()
     {
-        if ($this->start_date && $this->end_date) {
-            $start = Carbon::parse($this->start_date . " " . $this->start_time);
-            $end = Carbon::parse($this->end_date . " " . $this->end_time);
-            
-            if ($this->start_date == $this->end_date) {
+        ['start_date' => $startDate, 'start_time' => $startTime, 'end_date' => $endDate, 'end_time' => $endTime] = $this->displayDates();
+
+        if ($startDate && $endDate) {
+            $start = Carbon::parse($startDate . " " . $startTime);
+            $end = Carbon::parse($endDate . " " . $endTime);
+
+            if ($startDate == $endDate) {
                 // start and end on same day
-                if ($this->start_time && $this->end_time) {
+                if ($startTime && $endTime) {
                     return $start->translatedFormat('j M Y, G:i') . '-' . $end->translatedFormat('G:i');
-                } else if ($this->start_time) {
+                } else if ($startTime) {
                     return $start->translatedFormat('j M Y, G:i');
                 } else {
                     return $start->translatedFormat('j M Y');
                 }
             } else if ($start->diffInDays($end) < 3) {
                 // start and end < 3 days difference
-                if ($this->start_time && $this->end_time) {
+                if ($startTime && $endTime) {
                     return $start->translatedFormat('j M Y, G:i') . ' ' . __('general.until') . ' ' . $end->translatedFormat('j M Y, G:i');
-                } else if ($this->start_time) {
+                } else if ($startTime) {
                     return $start->translatedFormat('j M Y, G:i') . ' ' . __('general.until') . ' ' . $end->translatedFormat('j M Y');
                 } else {
                     return $start->translatedFormat('j M Y');
@@ -122,10 +200,9 @@ class Actie extends Model
                 // start and end >= 3 days difference
                 return $start->translatedFormat('j M Y') . ' ' . __('general.until') . ' ' . $end->translatedFormat('j M Y');
             }
-        }
-        else if ($this->start_date) {
-            $start = Carbon::parse($this->start_date . " " . $this->start_time);
-            if ($this->start_time) {
+        } else if ($startDate) {
+            $start = Carbon::parse($startDate . " " . $startTime);
+            if ($startTime) {
                 return $start->translatedFormat('j M Y, G:i');
             } else {
                 return $start->translatedFormat('j M Y');
@@ -137,7 +214,7 @@ class Actie extends Model
 
     public function getStartUnixAttribute()
     {
-        return Carbon::parse($this->start_date . " " . $this->start_time)->timestamp;
+        return $this->start->timestamp;
     }
 
     public function getPageviewsTextAttribute()
@@ -227,7 +304,7 @@ class Actie extends Model
         }
         return null;
     }
-    
+
     public function tags(): MorphToMany
     {
         return $this->morphToMany(Tag::class, 'taggable');
@@ -237,9 +314,14 @@ class Actie extends Model
     {
         return $this->status === "PUBLISHED";
     }
-    
+
     public function getAfgelopenAttribute()
     {
+        // A recurring actie is over when it has no upcoming dates left
+        if ($this->isRecurring()) {
+            return $this->nextOccurrence === null;
+        }
+
         if ($this->end_time === null) {
             // if end_time is not set, take the end of the day
             return Carbon::parse($this->end_date . " " . "23:59:59")->timestamp < time();
@@ -247,11 +329,36 @@ class Actie extends Model
         return Carbon::parse($this->end_date . " " . $this->end_time)->timestamp < time();
     }
 
+    /**
+     * Acties with at least one upcoming (not cancelled) date.
+     */
     public function scopeNietAfgelopen($query)
     {
-        // check if end_time is defined
-        return $query->whereRaw("STR_TO_DATE(CONCAT(end_date, ' ', end_time), '%Y-%m-%d %H:%i:%s') > '" . Carbon::now()->toDateTimeString() . "'")
-            ->orWhereRaw("(end_time is NULL AND STR_TO_DATE(end_date, '%Y-%m-%d') >= '" . Carbon::now()->toDateString() . "')");
+        return $query->whereHas('occurrences', fn($q) => $q->upcoming());
+    }
+
+    /**
+     * Acties without any upcoming date.
+     */
+    public function scopeAfgelopen($query)
+    {
+        return $query->whereDoesntHave('occurrences', fn($q) => $q->upcoming());
+    }
+
+    /**
+     * Sort on the next date; acties without upcoming dates sort on their (first) start date.
+     */
+    public function scopeOrderByNextDate(Builder $query, string $direction = 'asc'): Builder
+    {
+        $direction = strtolower($direction) === 'desc' ? 'desc' : 'asc';
+
+        return $query->orderByRaw(
+            "COALESCE((
+                SELECT MIN(o.starts_at) FROM actie_occurrences o
+                WHERE o.actie_id = acties.id AND o.cancelled = 0 AND o.ends_at > ?
+            ), TIMESTAMP(acties.start_date, COALESCE(acties.start_time, '00:00:00'))) {$direction}",
+            [now()],
+        );
     }
 
     public function scopePublished($query)

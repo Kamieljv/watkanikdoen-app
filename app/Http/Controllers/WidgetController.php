@@ -56,7 +56,7 @@ class WidgetController extends Controller
             $query->orderByRaw("{$distanceSql} ASC", [$point]);
         }
 
-        $query->published()->orderBy('start_date')->orderBy('start_time');
+        $query->published()->orderByNextDate();
 
         if ($request->show_past === 'false') {
             $query->nietAfgelopen();

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Reports\Pages;
 
+use App\Filament\Forms\RecurrenceSection;
 use App\Filament\Resources\Reports\ReportResource;
 use App\Traits\HandlesImageUpload;
 use Filament\Actions\DeleteAction;
@@ -33,6 +34,8 @@ class EditReport extends EditRecord
 
     protected function mutateFormDataBeforeFill(array $data): array
     {
+        $data = RecurrenceSection::fillData($data);
+
         // Load image from relationship
         if ($this->record) {
             $image = $this->record->image()->where('file_type', 'image')->first();
@@ -50,6 +53,8 @@ class EditReport extends EditRecord
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
+        $data = RecurrenceSection::saveData($data);
+
         // If no specified location is toggled, set location fields to null
          if ($data['no_specific_location']) {
             $data['location'] = null;

@@ -95,6 +95,13 @@
                 actie.start_end.toUpperCase()
               }}
             </p>
+            <!-- Recurring: the date above is the next one -->
+            <p
+              v-if="actie.recurrence_text"
+              class="text-xs font-medium text-gray-500"
+            >
+              {{ actie.recurrence_text }}
+            </p>
             <p
               v-sanitize.basic="actie.body"
               class="my-2 line-clamp-3 text-sm text-gray-500"

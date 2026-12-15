@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Reports\Schemas;
 
+use App\Filament\Forms\RecurrenceSection;
 use App\Filament\Forms\Components\AddressSearchField;
 use Carbon\Carbon;
 use Dotswan\MapPicker\Fields\Map;
@@ -78,6 +79,7 @@ class ReportForm
                             ->seconds(false)
                             ->format('H:i'),
                     ]),
+                RecurrenceSection::make(),
                 Section::make('Locatie')
                     ->schema([
                         Toggle::make('no_specific_location')

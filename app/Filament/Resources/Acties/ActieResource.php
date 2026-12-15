@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Acties;
 use App\Filament\Resources\Acties\Pages\CreateActie;
 use App\Filament\Resources\Acties\Pages\EditActie;
 use App\Filament\Resources\Acties\Pages\ListActies;
+use App\Filament\Resources\Acties\RelationManagers\OccurrencesRelationManager;
 use App\Filament\Resources\Acties\Schemas\ActieForm;
 use App\Filament\Resources\Acties\Tables\ActiesTable;
 use App\Models\Actie;
@@ -43,7 +44,7 @@ class ActieResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //
+            OccurrencesRelationManager::class,
         ];
     }
 

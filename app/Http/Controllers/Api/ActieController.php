@@ -119,7 +119,7 @@ class ActieController extends BaseApiController
             if ($upcoming) {
                 $query->nietAfgelopen();
             } else {
-                $query->whereRaw("STR_TO_DATE(CONCAT(end_date, ' ', IFNULL(end_time, '23:59:59')), '%Y-%m-%d %H:%i:%s') <= NOW()");
+                $query->afgelopen();
             }
         }
 
@@ -158,7 +158,11 @@ class ActieController extends BaseApiController
         $sortBy = $request->input('sort_by', 'start_date');
         $sortOrder = $request->input('sort_order', 'asc');
         
-        if (in_array($sortBy, ['start_date', 'created_at', 'title', 'pageviews'])) {
+        $sortOrder = strtolower($sortOrder) === 'desc' ? 'desc' : 'asc';
+        if ($sortBy === 'start_date') {
+            // The next date, so recurring acties sort where they happen next
+            $query->orderByNextDate($sortOrder);
+        } elseif (in_array($sortBy, ['created_at', 'title', 'pageviews'])) {
             $query->orderBy($sortBy, $sortOrder);
         }
 
@@ -201,8 +205,10 @@ class ActieController extends BaseApiController
      */
     private function dateRange(Actie $actie): string
     {
-        $start = Carbon::parse($actie->start_date);
-        $end = $actie->end_date ? Carbon::parse($actie->end_date) : null;
+        // For recurring acties: the next date
+        $dates = $actie->displayDates();
+        $start = Carbon::parse($dates['start_date']);
+        $end = $dates['end_date'] ? Carbon::parse($dates['end_date']) : null;
 
         if (!$end || $end->isSameDay($start)) {
             return $start->translatedFormat('j M Y');
@@ -239,8 +245,9 @@ class ActieController extends BaseApiController
             'title' => $actie->title,
             'link' => $actie->link,
             'start_date' => $this->dateRange($actie),
-            'end_date' => $actie->end_date,
-            'end_time' => $actie->end_time,
+            'end_date' => $actie->displayDates()['end_date'],
+            'end_time' => $actie->displayDates()['end_time'],
+            'recurrence_text' => $actie->recurrence_text,
             'created_at' => $actie->created_at,
             'updated_at' => $actie->updated_at,
             'image_url' => $actie->image_url,

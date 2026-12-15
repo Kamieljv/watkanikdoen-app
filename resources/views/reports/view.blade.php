@@ -98,6 +98,12 @@
                             </p>
                         </div>
                     @endif
+                    @if($report->isRecurring())
+                        <div class="md:col-span-2">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-2">{{ __("acties.recurrence.label") }}</h3>
+                            <p class="text-gray-700">{{ $report->recurrence_text }}</p>
+                        </div>
+                    @endif
                 </div>
 
                 {{-- Location --}}

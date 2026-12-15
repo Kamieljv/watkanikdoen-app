@@ -97,7 +97,8 @@
             Datum & tijd
           </h3>
           <p class="text-sm leading-5 text-gray-500 mt">
-            Wanneer begint en eindigt de actie?
+            Wanneer begint en eindigt de actie? Herhaalt de actie zich, kies dan
+            hoe vaak.
           </p>
           <div class="flex flex-col mt-5 space-y-3">
             <!-- Time start -->
@@ -141,6 +142,8 @@
               step="900"
               rules=""
             />
+            <!-- Repeats? -->
+            <RecurrenceFields :model-value="report" />
           </div>
         </div>
         <div

@@ -11,6 +11,9 @@ export interface Actie {
     coordinates: [number, number];
   };
   distance?: number | null;
+  // Recurring acties: e.g. "Elke eerste zaterdag van de maand"; null when it happens once
+  is_recurring?: boolean;
+  recurrence_text?: string | null;
 }
 
 export interface Theme {

@@ -102,6 +102,8 @@ class ReportController extends Controller
                 'location' => isset($request->report['location']) ?
                     new Point($request->report['location'][1], $request->report['location'][0]) : null,
                 'location_human' => $request->report['location_human'],
+                // Recurrence (optional); Report::normalizeRecurrence() drops what does not apply
+                ...collect($request->report)->only(Report::RECURRENCE_FIELDS)->all(),
             ]);
             if (isset($request->report['image'])) {
                 // Construct file path
@@ -223,6 +225,7 @@ class ReportController extends Controller
             'end_time' => $report->end_time,
             'location' => $report->location,
             'location_human' => $report->location_human,
+            ...$report->only(Report::RECURRENCE_FIELDS),
             'slug' => $this->createSlug($report->title),
         ]);
         // Attach the new image if exists
@@ -280,6 +283,8 @@ class ReportController extends Controller
             'report.location_human' => 'required|string|max:200',
             'report.image' => '',
             
+            ...Report::recurrenceValidationRules('report.'),
+
             'organizers.*.name' => 'sometimes|required|string|unique:organizers|max:80',
             'organizers.*.description' => 'sometimes|string|max:16000',
             'organizers.*.website' => ['sometimes', 'required', 'string', 'max:500', new Website()]

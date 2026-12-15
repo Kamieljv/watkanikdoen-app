@@ -52,7 +52,7 @@ class ActieController extends Controller
             SEOTools::opengraph()->addImage($actie->image_url);
         }
         // set robots meta tag to noindex if the actie is over 1 year old
-        if ($actie->start_date < now()->subYear()) {
+        if ($actie->afgelopen && $actie->start_date < now()->subYear()) {
             SEOMeta::setRobots('noindex');
         }
 
@@ -119,7 +119,7 @@ class ActieController extends Controller
             $query->orderByRaw("{$distanceSql} ASC", [$point]);
         }
 
-        $query->published()->orderBy('start_date')->orderBy('start_time');
+        $query->published()->orderByNextDate();
 
         if ($request->show_past === 'false') {
             $query->nietAfgelopen();
