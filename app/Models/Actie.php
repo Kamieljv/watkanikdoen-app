@@ -93,12 +93,22 @@ class Actie extends Model
             // remove 'header' tags and content from body
             $model->body = preg_replace('~<header(.*?)</header>~Usi', "", $model->body);
         });
-        static::saved(function (Actie $actie) {
-            if ($actie->wasRecentlyCreated || $actie->wasChanged(self::OCCURRENCE_FIELDS)) {
-                ActieOccurrenceSync::sync($actie);
-                $actie->unsetRelation('nextOccurrence');
+        // (Not one `saved` hook with wasRecentlyCreated: that stays true for later saves of the same instance)
+        static::created(fn(Actie $actie) => $actie->syncOccurrences());
+        static::updated(function (Actie $actie) {
+            if ($actie->wasChanged(self::OCCURRENCE_FIELDS)) {
+                $actie->syncOccurrences();
             }
         });
+    }
+
+    /**
+     * Regenerate the dates (see App\Services\ActieOccurrenceSync).
+     */
+    public function syncOccurrences(): void
+    {
+        ActieOccurrenceSync::sync($this);
+        $this->unsetRelation('nextOccurrence');
     }
 
     public function occurrences(): HasMany
