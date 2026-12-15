@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Book;
 use App\Models\BookShelf;
 use App\Models\Theme;
-use App\Services\BookCoverOptimizer;
+use App\Services\ImageOptimizer;
 use Artesaos\SEOTools\Facades\SEOTools;
 use Artesaos\SEOTools\Facades\SEOMeta;
 use Illuminate\Support\Facades\Cache;
@@ -432,7 +432,7 @@ class BookController extends Controller
 
     /**
      * Download a remote cover image and store it on the public disk under books/,
-     * converted to a small WebP (see BookCoverOptimizer).
+     * converted to a small WebP (max. size: config('images.folders.books')).
      *
      * @param string $url
      * @param string $name Used to derive a unique file name (e.g. the ISBN or title)
@@ -453,7 +453,7 @@ class BookController extends Controller
         Storage::disk('public')->put($filePath, $response->body());
 
         try {
-            return app(BookCoverOptimizer::class)->optimize($filePath);
+            return app(ImageOptimizer::class)->optimize($filePath);
         } catch (\Throwable $e) {
             // Not a readable image
             Storage::disk('public')->delete($filePath);
