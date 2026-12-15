@@ -13,6 +13,9 @@ use Intervention\Image\Interfaces\ImageInterface;
  *
  * Re-encoding also applies the EXIF orientation and drops all metadata (camera, GPS location).
  * GIFs (possibly animated) and SVGs are left alone.
+ *
+ * Also creates the smaller variants of config('images.variants') next to the image, e.g.
+ * "acties/foo.card.webp" for cards; variantUrl() falls back to the image itself when there is none.
  */
 class ImageOptimizer
 {
@@ -83,6 +86,10 @@ class ImageOptimizer
     {
         $encoded = $this->encode($path, $resize);
         if ($encoded === null) {
+            // Nothing to gain on the image itself, but it may still lack its variants
+            if ($this->canOptimize($path)) {
+                $this->createVariants($path);
+            }
             return $path;
         }
 
@@ -93,7 +100,89 @@ class ImageOptimizer
             $this->disk->delete($path);
         }
 
+        // The image changed: (re)create its variants
+        $this->createVariants($newPath, force: true);
+
         return $newPath;
+    }
+
+    /**
+     * Create the variants that apply to the image's folder; existing ones are kept unless $force.
+     *
+     * @return string[] Paths of the variants that were written
+     */
+    public function createVariants(string $path, bool $force = false): array
+    {
+        $written = [];
+
+        foreach ($this->variantsFor($path) as $name => $variant) {
+            $variantPath = $this->variantPath($path, $name);
+            if (!$force && $this->disk->exists($variantPath)) {
+                continue;
+            }
+            $this->assertWebpSupport();
+
+            $image = ImageManager::gd()->read($this->disk->path($path));
+            // Crop to the variant's shape from the center, never scaling up
+            $image->coverDown($variant['width'], $variant['height']);
+            $this->disk->put($variantPath, (string) $image->toWebp((int) config('images.quality', 80)));
+            $written[] = $variantPath;
+        }
+
+        return $written;
+    }
+
+    /**
+     * Names of the variants the image should have but does not have yet.
+     *
+     * @return string[]
+     */
+    public function missingVariants(string $path): array
+    {
+        return array_values(array_filter(
+            array_keys($this->variantsFor($path)),
+            fn (string $name) => !$this->disk->exists($this->variantPath($path, $name)),
+        ));
+    }
+
+    /**
+     * Copy an image and its variants (e.g. when an image moves to another folder).
+     */
+    public function copy(string $from, string $to): void
+    {
+        $this->disk->copy($from, $to);
+        $this->createVariants($to, force: true);
+    }
+
+    /**
+     * foo/bar.webp → foo/bar.card.webp
+     */
+    public function variantPath(string $path, string $variant): string
+    {
+        return preg_replace('/\.[^.\/]+$/', '', $path) . ".{$variant}.webp";
+    }
+
+    /**
+     * Public URL of a variant, or of the image itself when the variant does not exist (yet).
+     */
+    public function variantUrl(string $path, string $variant): string
+    {
+        $variantPath = $this->variantPath($path, $variant);
+
+        return asset('storage/' . ($this->disk->exists($variantPath) ? $variantPath : $path));
+    }
+
+    /**
+     * @return array<string, array{width: int, height: int}>
+     */
+    private function variantsFor(string $path): array
+    {
+        $folder = strtok(ltrim($path, '/'), '/');
+
+        return array_filter(
+            config('images.variants', []),
+            fn (array $variant) => in_array($folder, $variant['folders'] ?? [], true),
+        );
     }
 
     /**

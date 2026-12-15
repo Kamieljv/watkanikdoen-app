@@ -229,3 +229,78 @@ describe('images:optimize', function () {
     });
 
 });
+
+describe('Card versions', function () {
+
+    it('creates a cropped card version next to acties and referenties images', function () {
+        storeImage('acties/photo.jpg', 3000, 2000);
+
+        $path = app(ImageOptimizer::class)->optimize('acties/photo.jpg');
+
+        expect(imageSize('acties/photo.card.webp'))->toBe([800, 400])
+            ->and(Storage::disk('public')->size('acties/photo.card.webp'))->toBeLessThan(Storage::disk('public')->size($path));
+    });
+
+    it('does not scale small images up for the card version', function () {
+        storeImage('referenties/small.jpg', 600, 600);
+
+        app(ImageOptimizer::class)->optimize('referenties/small.jpg');
+
+        // Cropped to the card shape, at most the original size
+        expect(imageSize('referenties/small.card.webp'))->toBe([600, 300]);
+    });
+
+    it('creates no card version for other folders', function () {
+        storeImage('avatars/me.jpg', 1000, 1000);
+
+        app(ImageOptimizer::class)->optimize('avatars/me.jpg');
+
+        Storage::disk('public')->assertMissing('avatars/me.card.webp');
+    });
+
+    it('serves the card version, or the full image when there is none', function () {
+        $optimizer = app(ImageOptimizer::class);
+        storeImage('acties/with.webp', 1200, 800);
+        storeImage('acties/without.webp', 1200, 800);
+        $optimizer->createVariants('acties/with.webp');
+
+        expect($optimizer->variantUrl('acties/with.webp', 'card'))->toEndWith('/storage/acties/with.card.webp')
+            ->and($optimizer->variantUrl('acties/without.webp', 'card'))->toEndWith('/storage/acties/without.webp');
+    });
+
+    it('adds the card URL to acties', function () {
+        storeImage('acties/upload.jpg', 3000, 2000);
+        $actie = Actie::factory()->create(['user_id' => User::factory()->create()->id]);
+        $actie->image()->attach(imageItem('acties/upload.jpg')->id);
+
+        $actie = Actie::find($actie->id);
+
+        expect($actie->image_url)->toEndWith('/storage/acties/upload.webp')
+            ->and($actie->image_card_url)->toEndWith('/storage/acties/upload.card.webp')
+            ->and($actie->toArray())->toHaveKey('image_card_url');
+    });
+
+    it('creates the missing card versions of already optimized images with the command', function () {
+        storeImage('acties/done.webp', 1000, 600);
+        FileSystemItem::withoutEvents(fn () => imageItem('acties/done.webp'));
+
+        $this->artisan('images:optimize', ['--dry-run' => true])
+            ->expectsOutputToContain('1 smaller versions')
+            ->assertSuccessful();
+        Storage::disk('public')->assertMissing('acties/done.card.webp');
+
+        $this->artisan('images:optimize')->assertSuccessful();
+
+        expect(imageSize('acties/done.card.webp'))->toBe([800, 400]);
+    });
+
+    it('creates the card version when a report image moves to the acties folder', function () {
+        storeImage('reports/report.webp', 1000, 600);
+
+        app(ImageOptimizer::class)->copy('reports/report.webp', 'acties/report.webp');
+
+        Storage::disk('public')->assertExists('reports/report.webp');
+        expect(imageSize('acties/report.card.webp'))->toBe([800, 400]);
+    });
+
+});

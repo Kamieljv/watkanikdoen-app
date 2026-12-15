@@ -29,7 +29,7 @@
             decoding="async"
             v-if="actie.image_url"
             class="object-cover w-full h-[150px]"
-            :src="actie.image_url"
+            :src="actie.image_card_url ?? actie.image_url"
             alt=""
           />
           <div

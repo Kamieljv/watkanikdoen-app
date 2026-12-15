@@ -89,12 +89,14 @@ class OptimizeImages extends Command
         $disk = Storage::disk('public');
         $folders = [];
         $missing = 0;
+        $variantsToCreate = 0;
 
-        $this->withProgressBar($images->keys(), function (string $path) use ($optimizer, $disk, &$folders, &$missing) {
+        $this->withProgressBar($images->keys(), function (string $path) use ($optimizer, $disk, &$folders, &$missing, &$variantsToCreate) {
             if (!$disk->exists($path)) {
                 $missing++;
                 return;
             }
+            $variantsToCreate += count($optimizer->missingVariants($path));
 
             $folder = strtok($path, '/');
             $folders[$folder] ??= ['count' => 0, 'before' => 0, 'webp' => 0, 'resized' => 0, 'downscaled' => 0];
@@ -139,6 +141,9 @@ class OptimizeImages extends Command
 
         $this->table(['Folder', 'Images', 'Now', 'WebP only', 'WebP + scaled down', 'Scaled down', 'Max size'], $rows);
 
+        if ($variantsToCreate) {
+            $this->line("{$variantsToCreate} smaller versions (e.g. for cards, see images.variants) would be created.");
+        }
         if ($missing) {
             $this->warn("{$missing} images are missing on disk.");
         }

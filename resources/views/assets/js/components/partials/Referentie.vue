@@ -21,7 +21,7 @@
           decoding="async"
           v-if="props.referentie.image_url"
           class="object-cover w-full h-[150px]"
-          :src="props.referentie.image_url"
+          :src="props.referentie.image_card_url ?? props.referentie.image_url"
           alt=""
         />
         <div

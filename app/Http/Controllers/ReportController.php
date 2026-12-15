@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\ImageOptimizer;
 use App\Models\Actie;
 use App\Models\Organizer;
 use App\Models\Report;
@@ -192,7 +193,8 @@ class ReportController extends Controller
             $oldPath = $image->storage_path;
             $newPath = 'acties/' . basename($oldPath);
             try {
-                Storage::disk('public')->copy($oldPath, $newPath);
+                // Copies the image and creates the variants of the acties folder (e.g. the card version)
+                app(ImageOptimizer::class)->copy($oldPath, $newPath);
             } catch (\Throwable $e) {
                 Notification::make()
                     ->title(__('general.approve_fail', ['entity' => 'Actie']))

@@ -31,7 +31,7 @@
                             <!-- Image and tags -->
                             <div class="relative w-full h-48">
                                 @if ($actie->image_url)
-                                    <img class="object-cover w-full h-full" src="{{ $actie->image_url }}" alt="">
+                                    <img class="object-cover w-full h-full" src="{{ $actie->image_card_url }}" alt="">
                                 @else
                                     <div
                                         class="h-full bg-linear-to-r from-(--wkid-pink-light) to-blue-400 text-white flex items-center justify-center">

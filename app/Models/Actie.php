@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\HasRecurrence;
 use App\Services\ActieOccurrenceSync;
+use App\Services\ImageOptimizer;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -58,7 +59,11 @@ class Actie extends Model
         'image_url',
         'is_recurring',
         'recurrence_text',
+        'image_card_url',
     ];
+
+    /** @var array<string, mixed> */
+    private array $imageCache = [];
 
     protected $hidden = [
         'user_id',
@@ -296,13 +301,31 @@ class Actie extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    /**
+     * Path of the image on the public disk; looked up once per model.
+     */
+    public function imagePath(): ?string
+    {
+        if (!array_key_exists('imagePath', $this->imageCache)) {
+            $this->imageCache['imagePath'] = $this->image()->where('file_type', 'image')->first()?->storage_path;
+        }
+
+        return $this->imageCache['imagePath'];
+    }
+
     public function getImageUrlAttribute()
     {
-        $image = $this->image()->where('file_type', 'image')->first();
-        if ($image) {
-            return asset('storage/' . $image->storage_path);
-        }
-        return null;
+        $path = $this->imagePath();
+        return $path ? asset('storage/' . $path) : null;
+    }
+
+    /**
+     * The smaller card version of the image (config images.variants.card); the full image when there is none.
+     */
+    public function getImageCardUrlAttribute(): ?string
+    {
+        $path = $this->imagePath();
+        return $path ? app(ImageOptimizer::class)->variantUrl($path, 'card') : null;
     }
 
     public function tags(): MorphToMany

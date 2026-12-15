@@ -36,4 +36,17 @@ return [
         'links' => ['width' => 200, 'height' => 200],
     ],
 
+    /*
+    | Smaller versions, stored next to the image as "<name>.<variant>.webp".
+    | "card": the image of actie and referentie cards (150px high, ~400px wide) and of the
+    | actie page header (192px high); cropped from the center, like CSS object-cover does.
+    */
+    'variants' => [
+        'card' => [
+            'width' => 800,
+            'height' => 400,
+            'folders' => ['acties', 'referenties'],
+        ],
+    ],
+
 ];
