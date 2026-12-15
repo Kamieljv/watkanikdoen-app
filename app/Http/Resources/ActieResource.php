@@ -20,6 +20,16 @@ use OpenApi\Annotations as OA;
  *     @OA\Property(property="end_date", type="string", format="date", example="2025-12-15"),
  *     @OA\Property(property="end_time", type="string", format="time", example="18:00:00"),
  *     @OA\Property(property="start_end", type="string", example="15 Dec 2025, 14:00-18:00"),
+ *     @OA\Property(property="recurrence", type="object", nullable=true, description="Null for one-off acties. For recurring acties the date fields above are the next date.",
+ *         @OA\Property(property="frequency", type="string", enum={"daily","weekly","monthly"}),
+ *         @OA\Property(property="interval", type="integer", example=2),
+ *         @OA\Property(property="weekdays", type="array", @OA\Items(type="string", example="TU")),
+ *         @OA\Property(property="month_day", type="integer", nullable=true, example=15),
+ *         @OA\Property(property="week_of_month", type="integer", nullable=true, example=1, description="1-4, or -1 for the last week"),
+ *         @OA\Property(property="until", type="string", format="date", nullable=true),
+ *         @OA\Property(property="rrule", type="string", example="FREQ=MONTHLY;BYDAY=1SA"),
+ *         @OA\Property(property="text", type="string", example="Elke eerste zaterdag van de maand")
+ *     ),
  *     @OA\Property(property="start_unix", type="integer", example=1734271200),
  *     @OA\Property(property="location_human", type="string", example="Amsterdam Central"),
  *     @OA\Property(
@@ -51,15 +61,28 @@ class ActieResource extends JsonResource
     public function toArray(Request $request): array
     {
         // Minimal data for index/collection views
+        // For recurring acties these are the dates of the next occurrence
+        $dates = $this->resource->displayDates();
+
         $data = [
             'id' => $this->id,
             'title' => $this->title,
             'slug' => $this->slug,
-            'start_date' => $this->start_date,
-            'start_time' => $this->start_time,
-            'end_date' => $this->end_date,
-            'end_time' => $this->end_time,
+            'start_date' => $dates['start_date'],
+            'start_time' => $dates['start_time'],
+            'end_date' => $dates['end_date'],
+            'end_time' => $dates['end_time'],
             'start_end' => $this->start_end,
+            'recurrence' => $this->isRecurring() ? [
+                'frequency' => $this->recurrence_frequency,
+                'interval' => $this->recurrence_interval,
+                'weekdays' => $this->recurrence_weekdays,
+                'month_day' => $this->recurrence_month_day,
+                'week_of_month' => $this->recurrence_week_of_month,
+                'until' => $this->recurrence_until,
+                'rrule' => $this->recurrenceRule()->toRRule(),
+                'text' => $this->recurrence_text,
+            ] : null,
             'link' => $this->link,
         ];
 

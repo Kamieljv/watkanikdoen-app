@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasRecurrence;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +14,7 @@ class Report extends Model
 {
     use HasSpatial;
     use HasFactory;
+    use HasRecurrence;
     
     /**
      * Select geometrical attributes as text from database.

@@ -94,6 +94,7 @@
                                             &nbsp; <span class="font-medium">{{ $actie->start_end }}</span><br />
                                         </div>
                                     @endif
+                                    @include('acties.partials.recurrence')
                                     @if ($actie->location_human)
                                         <div class="flex items-center text-sm leading-5 text-gray-700">
                                             @svg('antdesign-environment-o', ['class' => 'shrink-0', 'style' => 'width: 20px; height: 20px'])
@@ -150,6 +151,7 @@
                                         &nbsp; <span class="font-medium">{{ $actie->start_end }}</span><br />
                                     </div>
                                 @endif
+                                @include('acties.partials.recurrence')
                                 @if ($actie->location_human)
                                     <div class="flex items-center text-sm leading-5 text-gray-700">
                                         @svg('antdesign-environment-o', ['class' => 'shrink-0', 'style' => 'width: 20px; height: 20px'])

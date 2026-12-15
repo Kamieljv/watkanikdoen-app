@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers;
 
+use Carbon\Carbon;
 use Jenssegers\Date\Date;
 use Illuminate\Support\Facades\Response;
 use Spatie\IcalendarGenerator\Components\Calendar;
@@ -69,22 +70,28 @@ class ICalController extends Controller
             abort(404);
         }
 
+        // For a recurring actie: the next date, repeating from there
+        $event = Event::create($actie->title)
+            ->period($actie->start, $actie->end)
+            ->address($actie->location_human);
+
         if ($actie->location != null) {
-            $ical = Calendar::create('Watkanikdoen.nl Calendar')
-                ->event(Event::create($actie->title)
-                        ->period($actie->start, $actie->end)
-                        ->address($actie->location_human)
-                        ->coordinates($actie->location->latitude, $actie->location->longitude)
-                )
-                ->get();
-        } else {
-            $ical = Calendar::create('Watkanikdoen.nl Calendar')
-                ->event(Event::create($actie->title)
-                        ->period($actie->start, $actie->end)
-                        ->address($actie->location_human)
-                )
-                ->get();
+            $event->coordinates($actie->location->latitude, $actie->location->longitude);
         }
+
+        if ($actie->isRecurring()) {
+            $event->rruleAsString($actie->recurrenceRule()->toRRule());
+
+            // Skipped dates (EXDATE): same time of day as the event
+            $cancelled = $actie->occurrences()->where('cancelled', true)->where('ends_at', '>', now())->get();
+            if ($cancelled->isNotEmpty()) {
+                $event->doNotRepeatOn($cancelled->map(
+                    fn ($occurrence) => Carbon::parse($occurrence->start_date . ' ' . $occurrence->start_time)
+                )->all());
+            }
+        }
+
+        $ical = Calendar::create('Watkanikdoen.nl Calendar')->event($event)->get();
 
         // Set the headers for the response
         $headers = [

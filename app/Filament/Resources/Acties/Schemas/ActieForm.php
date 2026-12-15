@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Acties\Schemas;
 
+use App\Filament\Forms\RecurrenceSection;
 use App\Filament\Forms\Components\AddressSearchField;
 use App\Models\Actie;
 use App\Models\User;
@@ -99,6 +100,7 @@ class ActieForm
                             ->preload(),
                     ])
                     ->columnSpan(1),
+                RecurrenceSection::make(),
                 Section::make('Locatie')
                     ->schema([
                         Toggle::make('no_specific_location')

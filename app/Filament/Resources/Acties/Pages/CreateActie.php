@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Acties\Pages;
 
+use App\Filament\Forms\RecurrenceSection;
 use App\Filament\Resources\Acties\ActieResource;
 use App\Traits\HandlesImageUpload;
 use Filament\Resources\Pages\CreateRecord;
@@ -24,6 +25,8 @@ class CreateActie extends CreateRecord
 
     protected function mutateFormDataBeforeCreate(array $data): array
     {
+        $data = RecurrenceSection::saveData($data);
+
         // If location is set, create a point geometry
         if (!empty($data['location'])) {
             $data['location'] = \DB::raw("ST_GeomFromText('POINT(" . $data['location']['lng'] . " " . $data['location']['lat'] . ")')");
