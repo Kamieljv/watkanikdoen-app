@@ -25,6 +25,8 @@
       <div class="content flex flex-col h-full">
         <div class="flex-shrink-0" style="position: relative">
           <img
+            loading="lazy"
+            decoding="async"
             v-if="actie.image_url"
             class="object-cover w-full h-[150px]"
             :src="actie.image_url"
@@ -115,6 +117,8 @@
           <div class="flex-shrink-0">
             <a :href="actie.organizers[0].link">
               <img
+                loading="lazy"
+                decoding="async"
                 v-if="actie.organizers[0].image_url"
                 class="w-10 h-10 rounded-full"
                 :src="actie.organizers[0].image_url"

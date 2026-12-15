@@ -16,6 +16,8 @@
     >
       <div class="flex w-full space-x-3 justify-start items-center">
         <img
+          loading="lazy"
+          decoding="async"
           v-if="organizer.image_url"
           class="flex items-center justify-center rounded-full bg-gray-500 text-white"
           :class="{

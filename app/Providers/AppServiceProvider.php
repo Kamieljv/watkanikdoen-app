@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Observers\OptimizeUploadedImage;
+use MWGuerra\FileManager\Models\FileSystemItem;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use Throwable;
@@ -19,6 +21,9 @@ class AppServiceProvider extends ServiceProvider
             $this->app['request']->server->set('HTTPS', true);
         }
         $this->setSchemaDefaultLength();
+
+        // Convert uploaded images to WebP and scale them down (config/images.php)
+        FileSystemItem::observe(OptimizeUploadedImage::class);
     }
 
     /**

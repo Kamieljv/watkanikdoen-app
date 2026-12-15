@@ -17,6 +17,8 @@
     <div class="content flex flex-col">
       <div class="flex-shrink-0" style="position: relative">
         <img
+          loading="lazy"
+          decoding="async"
           v-if="props.referentie.image_url"
           class="object-cover w-full h-[150px]"
           :src="props.referentie.image_url"
