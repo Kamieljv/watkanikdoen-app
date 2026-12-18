@@ -7,6 +7,8 @@
       <LogoIcon class="h-8 w-8 sm:h-12 sm:w-12" style="fill: currentColor" />
     </div>
     <img
+      loading="lazy"
+      decoding="async"
       :class="[
         'w-full h-full transition-opacity duration-300 aspect-213/320',
         imageLoaded ? 'opacity-100' : 'opacity-0',

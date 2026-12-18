@@ -31,7 +31,7 @@
                             <!-- Image and tags -->
                             <div class="relative w-full h-48">
                                 @if ($actie->image_url)
-                                    <img class="object-cover w-full h-full" src="{{ $actie->image_url }}" alt="">
+                                    <img class="object-cover w-full h-full" src="{{ $actie->image_card_url }}" alt="">
                                 @else
                                     <div
                                         class="h-full bg-linear-to-r from-(--wkid-pink-light) to-blue-400 text-white flex items-center justify-center">
@@ -243,7 +243,7 @@
                                     <div class="flex flex-row items-center">
                                         <div class="flex-shrink-0">
                                             @if ($organizer->image_url)
-                                                <img class="w-10 h-10 rounded-full" src="{{ $organizer->image_url }}" alt="">
+                                                <img loading="lazy" decoding="async" class="w-10 h-10 rounded-full" src="{{ $organizer->image_url }}" alt="">
                                             @else
                                                 <div
                                                     class="flex items-center justify-center text-xl w-10 h-10 rounded-full bg-gray-500 text-white border-gray-300">

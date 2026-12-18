@@ -31,9 +31,11 @@
       <div class="flex" :class="flat ? 'flex-1' : 'h-full'">
         <div class="w-1/3 h-full relative">
           <img
+            loading="lazy"
+            decoding="async"
             v-if="actie.image_url"
             class="object-cover h-full w-full absolute inset-0"
-            :src="actie.image_url"
+            :src="actie.image_card_url ?? actie.image_url"
             alt=""
           />
           <div

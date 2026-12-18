@@ -251,6 +251,7 @@ class ActieController extends BaseApiController
             'created_at' => $actie->created_at,
             'updated_at' => $actie->updated_at,
             'image_url' => $actie->image_url,
+            'image_card_url' => $actie->image_card_url,
             'organizers' => $actie->organizers->map(fn ($o) => ['name' => $o->name, 'link' => $o->link])->values(),
             'themes' => $actie->themes->map(fn ($t) => ['id' => $t->id, 'name' => $t->name, 'color' => $t->color])->values(),
         ]]);
