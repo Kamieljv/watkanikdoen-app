@@ -45,7 +45,7 @@ class OrphanedFileCleanup
                 }
 
                 if ($path) {
-                    $optimizer->deleteVariants($path);
+                    $freed += $optimizer->deleteVariants($path);
                 }
 
                 $orphan->delete();
