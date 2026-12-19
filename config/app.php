@@ -256,6 +256,7 @@ return [
 
         Lab404\Impersonate\ImpersonateServiceProvider::class,
         Artesaos\SEOTools\Providers\SEOToolsServiceProvider::class,
+        App\Providers\FileManagerServiceProvider::class,
         App\Providers\MobileDetectServiceProvider::class,
 
         /*

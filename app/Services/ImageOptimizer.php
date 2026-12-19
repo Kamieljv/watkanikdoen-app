@@ -133,6 +133,26 @@ class ImageOptimizer
     }
 
     /**
+     * Delete all variants of an image (e.g. when the image itself is deleted).
+     *
+     * @return int Bytes that were freed
+     */
+    public function deleteVariants(string $path): int
+    {
+        $freed = 0;
+
+        foreach (array_keys($this->variantsFor($path)) as $name) {
+            $variantPath = $this->variantPath($path, $name);
+            if ($this->disk->exists($variantPath)) {
+                $freed += $this->disk->size($variantPath);
+                $this->disk->delete($variantPath);
+            }
+        }
+
+        return $freed;
+    }
+
+    /**
      * Names of the variants the image should have but does not have yet.
      *
      * @return string[]

@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Widgets\QuickActions;
+use App\Filament\Pages\FileManager;
 use Filament\Actions\Action;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -17,7 +18,6 @@ use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-use MWGuerra\FileManager\Filament\Pages\FileManager;
 use MWGuerra\FileManager\FileManagerPlugin;
 
 class AdminPanelProvider extends PanelProvider
@@ -39,6 +39,9 @@ class AdminPanelProvider extends PanelProvider
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->pages([
                 Pages\Dashboard::class,
+                // Our own FileManager (extends the vendor page, adds a "delete orphaned files" action).
+                // The plugin below can only register its own pages, so ours is registered here.
+                FileManager::class,
             ])
             ->userMenuItems([
                 Action::make('to_site')
@@ -53,9 +56,9 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->plugins([
                 FileManagerPlugin::make()
-                    ->only([
-                        FileManager::class,
-                    ])
+                    // Empty: the plugin's only() only accepts package page classes;
+                    // our FileManager subclass above is registered via ->pages().
+                    ->only([])
             ])
             ->middleware([
                 EncryptCookies::class,
