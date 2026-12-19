@@ -56,8 +56,8 @@
               >
                 {{ actie.title }}
               </h3>
-              <span class="text-sm font-bold text-[color:var(--wkid-pink)]">{{
-                actie.start_date.toUpperCase()
+              <span class="text-sm font-bold text-(--wkid-pink)">{{
+                displayDate.toUpperCase()
               }}</span>
               <div class="mb-2">
                 <p class="text-sm leading-4 text-gray-900 line-clamp-2">
@@ -118,7 +118,19 @@ const props = defineProps({
   },
 });
 
+const displayDate = computed(() => {
+  if (props.actie.is_recurring && props.actie.start_end) {
+    return props.actie.start_end;
+  }
+
+  return props.actie.start_date;
+});
+
 const isAfgelopen = computed(() => {
+  if (typeof props.actie.afgelopen === "boolean") {
+    return props.actie.afgelopen;
+  }
+
   return (
     new Date(props.actie.end_date + " " + props.actie.end_time) < new Date()
   );
